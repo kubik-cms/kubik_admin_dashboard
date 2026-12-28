@@ -9,6 +9,8 @@ module Kubik
       JOBS = :jobs
       ATTENTION = :attention
       ACTIVITY = :activity
+      SCHEDULED = :scheduled
+      RECENTLY_CREATED = :recently_created
       RECENT_MEDIA = :recent_media
 
       BUILT_IN = [
@@ -16,6 +18,8 @@ module Kubik
         JOBS,
         ATTENTION,
         ACTIVITY,
+        SCHEDULED,
+        RECENTLY_CREATED,
         RECENT_MEDIA
       ].freeze
     end

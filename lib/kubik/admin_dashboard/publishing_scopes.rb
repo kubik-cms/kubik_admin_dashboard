@@ -29,6 +29,8 @@ module Kubik
       end
 
       def scheduled?(record)
+        return false unless publishable?(record.class)
+
         opts = record.class.kubik_publishable_opts
         return false unless opts
         return false if opts[:column_type] == :boolean
@@ -42,6 +44,22 @@ module Kubik
         record.respond_to?(:content_template?) && record.content_template?
       end
 
+      def scheduled_scope(klass)
+        return klass.none unless publishable?(klass)
+
+        opts = klass.kubik_publishable_opts
+        return klass.none if opts[:column_type] == :boolean
+
+        column = opts[:column]
+        excluding_templates(klass, klass.all)
+          .where.not(column => nil)
+          .where(column => Time.current..)
+          .order(column => :asc)
+      end
+
+      def recently_created_scope(klass)
+        excluding_templates(klass, klass.all).order(created_at: :desc)
+      end
     end
   end
 end

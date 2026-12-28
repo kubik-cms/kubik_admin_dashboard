@@ -61,6 +61,8 @@ module Kubik
           require "kubik/admin_dashboard/widgets/jobs"
           require "kubik/admin_dashboard/widgets/attention"
           require "kubik/admin_dashboard/widgets/activity"
+          require "kubik/admin_dashboard/widgets/scheduled_publishes"
+          require "kubik/admin_dashboard/widgets/recently_created"
           require "kubik/admin_dashboard/widgets/recent_media"
 
           @defaults = {
@@ -68,6 +70,8 @@ module Kubik
             WidgetIds::JOBS => Widgets::Jobs.new,
             WidgetIds::ATTENTION => Widgets::Attention.new,
             WidgetIds::ACTIVITY => Widgets::Activity.new,
+            WidgetIds::SCHEDULED => Widgets::ScheduledPublishes.new,
+            WidgetIds::RECENTLY_CREATED => Widgets::RecentlyCreated.new,
             WidgetIds::RECENT_MEDIA => Widgets::RecentMedia.new
           }
 

@@ -6,21 +6,37 @@ module Kubik
       module_function
 
       def admin_path(record, helpers)
-        helpers.polymorphic_path([:admin, record])
-      rescue StandardError
         route_key = record.model_name.singular_route_key
-        helper = "admin_#{route_key}_path"
-        return helpers.public_send(helper, record) if helpers.respond_to?(helper)
+        named = :"admin_#{route_key}_path"
+
+        url_helpers_candidates(helpers).each do |url_helpers|
+          next unless url_helpers.respond_to?(named)
+
+          return url_helpers.public_send(named, record)
+        rescue StandardError
+          next
+        end
 
         nil
       end
 
       def admin_index_path(klass, helpers)
-        helpers.polymorphic_path([:admin, klass])
-      rescue StandardError
         route_key = klass.model_name.route_key
-        helper = "admin_#{route_key}_path"
-        helpers.public_send(helper) if helpers.respond_to?(helper)
+        named = :"admin_#{route_key}_path"
+
+        url_helpers_candidates(helpers).each do |url_helpers|
+          next unless url_helpers.respond_to?(named)
+
+          return url_helpers.public_send(named)
+        rescue StandardError
+          next
+        end
+
+        nil
+      end
+
+      def url_helpers_candidates(helpers)
+        [helpers, Rails.application.routes.url_helpers].uniq
       end
     end
   end

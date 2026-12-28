@@ -33,6 +33,8 @@ Add styles to your Active Admin bundle:
 @import "kubik_admin_dashboard/dashboard";
 ```
 
+The engine pins `admin/controllers/kubik_admin_dashboard_controller` on the host `kubik_importmap` for Turbo Frame pagination when Active Admin disables Drive.
+
 ## Activity feed contract
 
 Configure `config.activity_feed` with an object that responds to `recent(limit:)` and returns an enumerable of objects responding to:

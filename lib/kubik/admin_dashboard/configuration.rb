@@ -31,6 +31,8 @@ module Kubik
           quick_actions
           attention
           activity
+          scheduled
+          recently_created
           recent_media
           jobs
         ]

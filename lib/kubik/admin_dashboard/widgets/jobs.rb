@@ -4,12 +4,22 @@ module Kubik
   module AdminDashboard
     module Widgets
       class Jobs < Base
-        TAB_IDS = %w[queued failed scheduled].freeze
+        TAB_IDS = %w[queued failed scheduled recurring].freeze
 
         EMPTY_MESSAGES = {
           "queued" => "No jobs are waiting to run. The queue is clear.",
           "failed" => "No failed jobs — recent runs completed without errors.",
-          "scheduled" => "No jobs are scheduled for a later time."
+          "scheduled" => "No jobs are scheduled for a later time.",
+          "recurring" => "No recurring tasks are configured in Solid Queue."
+        }.freeze
+
+        TAB_OPTIONS = {
+          "recurring" => {
+            summary_label: "Schedule",
+            created_label: "Last enqueued",
+            item_label: "recurring tasks",
+            empty_at_label: "Never"
+          }
         }.freeze
 
         def initialize
@@ -47,6 +57,7 @@ module Kubik
                         error: stats.failed_count.positive?
                       )
                       widget.send(:jobs_tab_button, self, "Scheduled", "scheduled", stats.scheduled_count, active_tab)
+                      widget.send(:jobs_tab_button, self, "Recurring", "recurring", stats.recurring_count, active_tab)
                     end
 
                     widget.send(
@@ -79,6 +90,18 @@ module Kubik
                       stats.scheduled_count,
                       jobs_path
                     )
+                    widget.send(
+                      :jobs_tab_pane,
+                      self,
+                      context,
+                      "recurring",
+                      active_tab,
+                      stats.recurring_rows,
+                      stats.recurring_count,
+                      jobs_path,
+                      **TAB_OPTIONS.fetch("recurring"),
+                      view_all_url: widget.send(:recurring_tasks_path, jobs_path)
+                    )
                   end
                 else
                   div class: "kubik-admin-dashboard__empty kubik-admin-dashboard__empty--prominent" do
@@ -101,6 +124,10 @@ module Kubik
 
         def jobs_pagination_param(tab_id)
           "dash_jobs_#{tab_id}_page"
+        end
+
+        def recurring_tasks_path(jobs_path)
+          "#{jobs_path.to_s.chomp('/')}/recurring_tasks"
         end
 
         def paginate_tab_rows(rows, context, tab_id)
@@ -133,10 +160,14 @@ module Kubik
           end
         end
 
-        def jobs_tab_pane(builder, context, tab_id, active_tab, rows, total_count, jobs_path)
+        def jobs_tab_pane(builder, context, tab_id, active_tab, rows, total_count, jobs_path, **options)
           page = paginate_tab_rows(rows, context, tab_id)
           empty_message = EMPTY_MESSAGES.fetch(tab_id)
-          summary_label = tab_id == "failed" ? "What went wrong" : "Summary"
+          summary_label = options.fetch(:summary_label) { tab_id == "failed" ? "What went wrong" : "Summary" }
+          created_label = options.fetch(:created_label, "Created")
+          item_label = options.fetch(:item_label, "jobs")
+          empty_at_label = options[:empty_at_label]
+          view_all_url = options.fetch(:view_all_url, jobs_path)
           page_param = jobs_pagination_param(tab_id)
 
           builder.instance_eval do
@@ -154,13 +185,19 @@ module Kubik
               else
                 if total_count > page.total
                   para class: "kubik-admin-dashboard__jobs-list-intro" do
-                    text_node "Showing the latest #{page.total} of #{total_count} #{tab_id} jobs."
+                    text_node "Showing the latest #{page.total} of #{total_count} #{item_label}."
                   end
                 end
                 table_for page.rows, class: "kubik_table kubik_table--zebra" do
                   column("Job", :class_name)
                   column(summary_label, :detail)
-                  column("Created") { |row| row.at && I18n.l(row.at, format: :short) }
+                  column(created_label) do |row|
+                    if row.at.present?
+                      I18n.l(row.at, format: :short)
+                    elsif empty_at_label
+                      empty_at_label
+                    end
+                  end
                   column("Next run") do |row|
                     row.scheduled_at.present? ? I18n.l(row.scheduled_at, format: :short) : "—"
                   end
@@ -180,7 +217,7 @@ module Kubik
                         )
                       end
                       span class: "kubik-admin-dashboard__pagination-status" do
-                        text_node "Page #{page.page} of #{page.pages} (#{page.total} jobs)"
+                        text_node "Page #{page.page} of #{page.pages} (#{page.total} #{item_label})"
                       end
                       if page.page < page.pages
                         text_node context.pagination_link(
@@ -198,7 +235,7 @@ module Kubik
                   span class: "kubik-admin-dashboard__view-all" do
                     text_node link_to(
                       "View all in Mission Control",
-                      jobs_path,
+                      view_all_url,
                       data: { turbo_frame: "_top" }
                     )
                   end

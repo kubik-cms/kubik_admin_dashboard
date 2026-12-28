@@ -37,6 +37,7 @@ require "kubik/admin_dashboard/record_paths"
 require "kubik/admin_dashboard/publishing_scopes"
 require "kubik/admin_dashboard/job_error_formatter"
 require "kubik/admin_dashboard/list_pagination"
+require "kubik/admin_dashboard/cross_model_rows"
 require "kubik/admin_dashboard/jobs_stats"
 require "kubik/admin_dashboard/widgets/list_panel"
 require "kubik/admin_dashboard/attention/content_checks_source"
@@ -53,8 +54,21 @@ module KubikAdminDashboard
     isolate_namespace KubikAdminDashboard
 
     initializer "kubik_admin_dashboard.assets" do |app|
-      path = root.join("app", "assets", "stylesheets")
-      app.config.assets.paths << path.to_s if path.directory?
+      %w[stylesheets javascripts].each do |subdir|
+        path = root.join("app", "assets", subdir)
+        app.config.assets.paths << path.to_s if path.directory?
+      end
+    end
+
+    initializer "kubik_admin_dashboard.importmap_pin" do |app|
+      app.config.after_initialize do
+        map = app.config.kubik_importmap if app.config.respond_to?(:kubik_importmap)
+        next unless map
+
+        pin = "admin/controllers/kubik_admin_dashboard_controller"
+        js = root.join("app/assets/javascripts/#{pin}.js")
+        map.pin pin, to: "#{pin}.js" if js.exist?
+      end
     end
 
     initializer "kubik_admin_dashboard.active_admin_load_path" do

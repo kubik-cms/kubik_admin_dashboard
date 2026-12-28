@@ -20,29 +20,10 @@ module Kubik
               .where(checkable_type: klass.name)
               .includes(:checkable)
               .find_each do |report|
-              checkable = report.checkable
-              next if checkable.nil?
-
-              unless PublishingScopes.attention_eligible?(
-                checkable,
-                include_drafts: context.config.attention_include_drafts
-              )
-                next
-              end
-
-              severity, reason = classify_report(checkable, report)
-              next if severity == :green
-
-              url = RecordPaths.admin_path(checkable, context.helpers)
-              next if url.blank?
-
-              items << AttentionItem.new(
-                label: RecordLabel.for(checkable),
-                type_label: RecordLabel.type_label(checkable.class),
-                reason: reason,
-                severity: severity,
-                url: url,
-                at: report.updated_at
+              collect_report_item!(items, context, report)
+            rescue StandardError => e
+              Rails.logger.warn(
+                "[kubik_admin_dashboard] attention skip #{report.checkable_type}##{report.checkable_id}: #{e.message}"
               )
             end
           end
@@ -106,6 +87,33 @@ module Kubik
             count.positive? ? "#{label}: #{count}" : label
           end
           parts.presence&.join(", ") || target.to_s.capitalize
+        end
+
+        def self.collect_report_item!(items, context, report)
+          checkable = report.checkable
+          return if checkable.nil?
+
+          unless PublishingScopes.attention_eligible?(
+            checkable,
+            include_drafts: context.config.attention_include_drafts
+          )
+            return
+          end
+
+          severity, reason = classify_report(checkable, report)
+          return if severity == :green
+
+          url = RecordPaths.admin_path(checkable, context.helpers)
+          return if url.blank?
+
+          items << AttentionItem.new(
+            label: RecordLabel.for(checkable),
+            type_label: RecordLabel.type_label(checkable.class),
+            reason: reason,
+            severity: severity,
+            url: url,
+            at: report.updated_at
+          )
         end
 
         def self.checks_available?

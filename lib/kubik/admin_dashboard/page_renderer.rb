@@ -3,7 +3,7 @@
 module Kubik
   module AdminDashboard
     class PageRenderer
-      MIDDLE_WIDGETS = %i[attention activity].freeze
+      MIDDLE_WIDGETS = %i[attention activity scheduled recently_created].freeze
 
       def initialize(arbre, context)
         @arbre = arbre

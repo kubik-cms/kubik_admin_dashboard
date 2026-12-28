@@ -14,7 +14,7 @@ We intentionally do **not** auto-discover widgets from the filesystem. Registrat
 | `attention` | Aggregated “needs attention” mini index |
 | `activity` | Activity feed adapter |
 | `recent_media` | Recent uploads |
-| `jobs` | Solid Queue summary / tabs |
+| `jobs` | Solid Queue summary / tabs (queued, failed, scheduled, recurring tasks) |
 
 Layout order is `KubikAdminDashboard.configuration.widget_order` (defaults to the table order above).
 
